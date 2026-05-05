@@ -226,7 +226,7 @@ This project demonstrates:
 
 ---
 
-## 💬 How to Explain This Project in an Interview
+## 💬 Short introduction about the project
 
 You can say:
 
