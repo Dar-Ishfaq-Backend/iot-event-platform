@@ -16,7 +16,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, desc, and_
+from sqlalchemy import Integer, select, func, desc
 import redis.asyncio as aioredis
 
 from api.models.database import (
@@ -243,7 +243,7 @@ async def get_aggregations(
 
     stmt = (
         select(MetricAggregationORM)
-        .where(MetricAggregationORM.window == window.value)
+        .where(MetricAggregationORM.time_window == window.value)
         .order_by(desc(MetricAggregationORM.window_start))
         .limit(limit)
     )
@@ -260,7 +260,7 @@ async def get_aggregations(
         AggregationResponse(
             device_id=r.device_id,
             metric=r.metric,
-            window=r.window,
+            window=r.time_window,
             window_start=r.window_start,
             window_end=r.window_end,
             count=r.count,
@@ -299,7 +299,7 @@ async def get_devices_summary(
             ProcessedEventORM.device_type,
             func.count().label("total_events"),
             func.sum(
-                func.cast(ProcessedEventORM.is_anomaly, Integer := None)
+                func.cast(ProcessedEventORM.is_anomaly, Integer)
             ).label("anomaly_count"),
             func.max(ProcessedEventORM.event_timestamp).label("last_seen"),
         )

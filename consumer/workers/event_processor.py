@@ -110,8 +110,8 @@ async def persist_alert(pool: asyncpg.Pool, alert: AlertEvent) -> None:
                 """
                 INSERT INTO alerts
                     (alert_id, source_event_id, device_id, device_type,
-                     severity, message, affected_readings, triggered_at)
-                VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+                     severity, message, affected_readings, triggered_at, acknowledged)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)
                 ON CONFLICT (alert_id) DO NOTHING
                 """,
                 alert.alert_id,
@@ -210,13 +210,16 @@ async def process_message(
     latency_ms = (time.monotonic() - ingest_time) * 1000
     processed_event, alert = detect_anomalies(raw_event, latency_ms)
 
-    # ── Persist to PostgreSQL (fire-and-forget tasks) ──
-    asyncio.create_task(persist_processed_event(db_pool, processed_event))
+    # ── Persist to PostgreSQL before committing the Kafka offset ──
+    persistence_tasks = [persist_processed_event(db_pool, processed_event)]
 
     # ── If anomaly: alert pipeline ──
     if alert:
-        asyncio.create_task(persist_alert(db_pool, alert))
+        persistence_tasks.append(persist_alert(db_pool, alert))
 
+    await asyncio.gather(*persistence_tasks)
+
+    if alert:
         # Publish alert to Kafka (for downstream alert notification services)
         await alert_producer.send(
             topic=settings.kafka_topic_alerts,
