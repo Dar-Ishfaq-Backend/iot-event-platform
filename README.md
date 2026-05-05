@@ -228,7 +228,6 @@ This project demonstrates:
 
 ## 💬 Short introduction about the project
 
-You can say:
 
 > “I built a real-time IoT data processing system using Kafka where simulated devices send data, consumers process it, detect anomalies, and store results. I used Redis for real-time updates and FastAPI for APIs and WebSocket streaming. The system is designed to be scalable and modular.”
 
